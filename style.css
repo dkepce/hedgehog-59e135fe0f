@@ -251,3 +251,25 @@ body.dark .ev.lab .labl{color:#a5b4fc}
 .ev+.addev{margin-top:3px}
 .ev.lab{border:1px solid rgba(99,102,241,.45);border-radius:6px}
 body.dark .ev.lab{border-color:rgba(129,140,248,.5)}
+
+/* ===== optional "Gradient + glass" themes (body.glass, colours set from app.js) =====
+   A gradient behind the whole window; sidebar, top bar, day columns and dialogs are see-through with a blur.
+   Drop-down lists stay solid (--solid) so they are always readable. */
+body.glass{background:var(--grad) fixed;background-color:var(--solid)}
+body.glass aside,body.glass .day,body.glass .topbar,body.glass dialog{backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+body.glass aside{border-right-color:rgba(255,255,255,.12)}
+body.glass .topbar{background:var(--bg);border-bottom:1px solid var(--line)}
+body.glass .board{padding-top:10px}
+body.glass dialog{background:color-mix(in srgb,var(--solid) 80%,transparent);border:1px solid rgba(255,255,255,.12)}
+body.glass dialog::backdrop{background:rgba(0,0,0,.35)}
+body.glass select option,body.glass select optgroup{background:var(--solid);color:var(--ink)}
+body.glass .cal button:hover{background:var(--line)}
+/* light glass: dark borders and a soft shadow instead of white edges */
+body.glass:not(.dark) aside,body.glass:not(.dark) dialog{border-color:rgba(20,30,50,.10)}
+body.glass:not(.dark) aside,body.glass:not(.dark) .day{box-shadow:0 1px 2px rgba(20,30,50,.05),0 6px 20px rgba(20,30,50,.06)}
+body.glass:not(.dark) dialog::backdrop{background:rgba(20,30,50,.22)}
+/* theme picker: glass previews show their gradient; the name needs to stay readable on it */
+.theme.gl small{text-shadow:0 0 6px rgba(255,255,255,.7);color:#222}
+.theme.gl{border-color:rgba(20,30,50,.12)}
+.theme.gl.gd small{color:#fff;text-shadow:0 0 6px rgba(0,0,0,.6)}
+.theme.gl.on{border-color:#e98f8f}

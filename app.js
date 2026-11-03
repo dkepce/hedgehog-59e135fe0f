@@ -14,8 +14,32 @@ const THEMES={
   autumn:{name:"Autumn",dark:false,colors:["#e6cfae","#d9d2a0","#c6d3a8","#e8bf9e","#d8b9a5","#cdbfa3","#e3c98f"]},
   slate:{name:"Slate",dark:false,colors:["#d9dde3","#cfd6dd","#dcdad5","#d3d8d6","#dcd5d0","#d5d9e0","#e0dde4"]},
   midnight:{name:"Midnight",dark:true,colors:["#7ea6e0","#6fc1d4","#7dd3b0","#e0c878","#e6a67a","#e68f9a","#b496e0"]},
-  forest:{name:"Forest",dark:true,colors:["#8fc08a","#6fb8a0","#a8c97a","#d6c473","#d9a36a","#c98a7a","#9bb5a0"]}
+  forest:{name:"Forest",dark:true,colors:["#8fc08a","#6fb8a0","#a8c97a","#d6c473","#d9a36a","#c98a7a","#9bb5a0"]},
+  /* "Gradient + glass" themes (optional, taken from the Project Hub "Verlauf + Glas" look): a colour gradient behind the whole
+     window, sidebar / day columns / dialogs see-through with a blur. grad = [corner colour, base colour]; vars = the colour
+     variables for that look (see style.css body.glass); solid = an opaque colour for drop-down lists. */
+  glassRose:{name:"Glass · Rose",dark:false,glass:true,grad:["#f3a6b5","#f5f6f9"],colors:["#dccbe3","#b9d6dc","#c4e6c8","#eadc8e","#f6c7a0","#f7b2a6","#f3adb9"],
+    vars:{"--bg":"rgba(255,255,255,.32)","--card":"rgba(255,255,255,.58)","--side":"rgba(255,255,255,.58)","--ink":"#241a1d","--muted":"#6f6166","--line":"rgba(20,30,50,.12)","--banner":"#d97a8c","--solid":"#fbf8f9"}},
+  glassSky:{name:"Glass · Sky",dark:false,glass:true,grad:["#93bff0","#f4f6fb"],colors:["#c3dcef","#b5e0e6","#bfe7d9","#cfe4f7","#c9d3f0","#b7d7e8","#d3e6ee"],
+    vars:{"--bg":"rgba(255,255,255,.32)","--card":"rgba(255,255,255,.58)","--side":"rgba(255,255,255,.58)","--ink":"#152035","--muted":"#5c677d","--line":"rgba(20,30,50,.12)","--banner":"#6f9fd8","--solid":"#f8fafd"}},
+  glassLavender:{name:"Glass · Lavender",dark:false,glass:true,grad:["#c4b2f1","#f6f5fb"],colors:["#d8cdf0","#cdd6f5","#d6e9f7","#e4d3f2","#e9c9ee","#f3c9e3","#d1c4ea"],
+    vars:{"--bg":"rgba(255,255,255,.32)","--card":"rgba(255,255,255,.58)","--side":"rgba(255,255,255,.58)","--ink":"#1f1a2e","--muted":"#665f7a","--line":"rgba(20,30,50,.12)","--banner":"#9a85d8","--solid":"#faf9fd"}},
+  glassEmerald:{name:"Glass · Emerald night",dark:true,glass:true,grad:["#0f8a5f","#0b1630"],colors:["#8fc08a","#6fb8a0","#a8c97a","#d6c473","#d9a36a","#c98a7a","#9bb5a0"],
+    vars:{"--bg":"rgba(4,14,20,.28)","--card":"rgba(10,26,34,.46)","--side":"rgba(10,26,34,.46)","--ink":"#eff7f4","--muted":"#aec4bc","--line":"rgba(255,255,255,.12)","--banner":"rgba(79,227,168,.30)","--solid":"#10222b"}},
+  glassSunset:{name:"Glass · Sunset violet",dark:true,glass:true,grad:["#e2601f","#2a1546"],colors:["#a995d6","#7fb2c6","#86c9a4","#d9c36a","#e3a574","#e58f8f","#d98fb3"],
+    vars:{"--bg":"rgba(16,6,20,.28)","--card":"rgba(34,16,40,.46)","--side":"rgba(34,16,40,.46)","--ink":"#fbf3f0","--muted":"#cdb9c2","--line":"rgba(255,255,255,.13)","--banner":"rgba(255,164,92,.30)","--solid":"#26142e"}},
+  glassNavy:{name:"Glass · Gold navy",dark:true,glass:true,grad:["#d9a400","#101c3d"],colors:["#7ea6e0","#6fc1d4","#7dd3b0","#e0c878","#e6a67a","#e68f9a","#b496e0"],
+    vars:{"--bg":"rgba(6,10,24,.28)","--card":"rgba(14,22,48,.46)","--side":"rgba(14,22,48,.46)","--ink":"#f3f5fa","--muted":"#b8c0d4","--line":"rgba(255,255,255,.13)","--banner":"rgba(255,210,63,.28)","--solid":"#16203d"}}
 };
+/* colour only in the top-left corner, the base colour from about the middle on (same recipe as Project Hub) */
+const glassGrad=t=>`linear-gradient(135deg, ${t.grad[0]} 0%, color-mix(in srgb, ${t.grad[0]} 45%, ${t.grad[1]}) 20%, ${t.grad[1]} 50%, ${t.grad[1]} 100%)`;
+const GLASS_VARS=["--bg","--card","--side","--ink","--muted","--line","--banner","--solid","--grad"];
+function applyTheme(){
+  const t=THEMES[S.theme]||THEMES.pastel,b=document.body;
+  b.classList.toggle("dark",!!t.dark);b.classList.toggle("glass",!!t.glass);
+  GLASS_VARS.forEach(v=>b.style.removeProperty(v));
+  if(t.glass){for(const k in t.vars)b.style.setProperty(k,t.vars[k]);b.style.setProperty("--grad",glassGrad(t))}
+}
 const DEF_EMOJI=["🌸","🌿","🍀","☀️","🧺","🎈","🌙"];
 const DEFAULT_S={theme:"pastel",colors:THEMES.pastel.colors.slice(),emoji:DEF_EMOJI.slice(),weekStart:1,
   lblBanner:"HEDGEHOG",lblFocus:"today's focus:",lblEvents:"Events",lblTasks:"Tasks",labUrl:"https://dkepce.github.io/labgorilla-cb19509868/"};
@@ -127,7 +151,7 @@ function evRow(e,k){
   return `<div class="ev" draggable="true" data-drag="ev" data-edit="ev" data-ref="${e.ref}"><span>${esc(e.time)}</span>${esc(e.t)}${e.src==="s"?'<b class="rep" title="Repeating event">↻</b>':""}<button class="x dup" data-dup="ev|${e.ref}" type="button" title="Duplicate">⧉</button><button class="x" data-evdel="${e.ref}" type="button" title="${e.src==="s"?"Remove only this one":"Delete"}">✕</button></div>`}
 
 function render(){
-  document.body.classList.toggle("dark",THEMES[S.theme]?.dark||false);
+  applyTheme();
   const end=addDays(view,6);
   $("#title").innerHTML=`<span class="kw" title="Kalenderwoche">KW ${isoWeek(addDays(view,3))}</span> `+esc(fmtLong(view).toUpperCase()+" – "+fmtLong(end).toUpperCase());
   $("#wkStart").textContent=fmtLong(view);$("#wkEnd").textContent=fmtLong(end);
@@ -419,7 +443,7 @@ window.addEventListener("afterprint",()=>{$("#printRoot").innerHTML=""});
 
 /* ---------- customize + backup ---------- */
 function buildDlg(){
-  $("#themes").innerHTML=Object.entries(THEMES).map(([id,t])=>`<div class="theme ${S.theme===id?"on":""}" data-th="${id}"><div>${t.colors.slice(0,5).map(c=>`<i style="background:${c}"></i>`).join("")}</div><small>${t.name}</small></div>`).join("");
+  $("#themes").innerHTML=Object.entries(THEMES).map(([id,t])=>`<div class="theme ${S.theme===id?"on":""} ${t.glass?(t.dark?"gl gd":"gl"):""}" data-th="${id}"${t.glass?` style="background:${glassGrad(t)}"`:""}><div>${t.colors.slice(0,5).map(c=>`<i style="background:${c}"></i>`).join("")}</div><small>${t.name}</small></div>`).join("");
   const order=[1,2,3,4,5,6,0];
   $("#dayRows").innerHTML=order.map(w=>`<div class="row"><span>${DAYN[w].slice(0,3)}</span><input type="color" data-c="${w}" value="${S.colors[w]}"><input type="text" data-e="${w}" value="${S.emoji[w]}" maxlength="4" placeholder="emoji"></div>`).join("");
   $("#wsSel").innerHTML=DAYN.map((n,i)=>`<option value="${i}" ${S.weekStart===i?"selected":""}>${n}</option>`).join("");
