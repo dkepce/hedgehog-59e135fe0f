@@ -29,14 +29,29 @@ const THEMES={
   glassSunset:{name:"Glass · Sunset violet",dark:true,glass:true,grad:["#e2601f","#2a1546"],colors:["#a995d6","#7fb2c6","#86c9a4","#d9c36a","#e3a574","#e58f8f","#d98fb3"],
     vars:{"--bg":"rgba(16,6,20,.28)","--card":"rgba(34,16,40,.46)","--side":"rgba(34,16,40,.46)","--ink":"#fbf3f0","--muted":"#cdb9c2","--line":"rgba(255,255,255,.13)","--banner":"rgba(255,164,92,.30)","--solid":"#26142e"}},
   glassNavy:{name:"Glass · Gold navy",dark:true,glass:true,grad:["#d9a400","#101c3d"],colors:["#7ea6e0","#6fc1d4","#7dd3b0","#e0c878","#e6a67a","#e68f9a","#b496e0"],
-    vars:{"--bg":"rgba(6,10,24,.28)","--card":"rgba(14,22,48,.46)","--side":"rgba(14,22,48,.46)","--ink":"#f3f5fa","--muted":"#b8c0d4","--line":"rgba(255,255,255,.13)","--banner":"rgba(255,210,63,.28)","--solid":"#16203d"}}
+    vars:{"--bg":"rgba(6,10,24,.28)","--card":"rgba(14,22,48,.46)","--side":"rgba(14,22,48,.46)","--ink":"#f3f5fa","--muted":"#b8c0d4","--line":"rgba(255,255,255,.13)","--banner":"rgba(255,210,63,.28)","--solid":"#16203d"}},
+  /* "Frost" themes: Doruk's own Frost UI desktop styles (thinkpad-x390/frost-ui-reference). Glass look with muted,
+     low-saturation colours and a thin light edge that is brighter at two opposite corners (body.frost, --edge).
+     Day colours are picked from each palette so they match when the theme is chosen. */
+  frostSlate:{name:"Frost · Slate",dark:true,glass:true,frost:true,grad:["#3a5061","#131d27"],colors:["#a3b6c4","#8fb1bf","#98bfb5","#c5c09f","#c6ab97","#c19ea4","#a99fc0"],
+    vars:{"--bg":"rgba(22,33,43,.29)","--card":"rgba(22,33,43,.55)","--side":"rgba(22,33,43,.55)","--ink":"#f2f5f7","--muted":"#bec6cc","--line":"rgba(255,255,255,.18)","--banner":"rgba(143,177,191,.32)","--solid":"#16212b","--edge":"255,255,255"}},
+  frostCappuccino:{name:"Frost · Cappuccino",dark:false,glass:true,frost:true,grad:["#a88d72","#ddd2c4"],colors:["#dcc3b2","#d2bfa5","#c3c6aa","#bfcbc2","#bcc3cc","#cbbccb","#d9bdb4"],
+    vars:{"--bg":"rgba(255,250,244,.30)","--card":"rgba(255,250,244,.55)","--side":"rgba(255,250,244,.55)","--ink":"#2e241b","--muted":"#6e5c4c","--line":"rgba(74,58,44,.18)","--banner":"#a8917a","--solid":"#efe7dc","--edge":"255,255,255"}},
+  frostSage:{name:"Frost · Sage mist",dark:true,glass:true,frost:true,grad:["#4f6c62","#12201a"],colors:["#b7cec2","#93bba9","#a7c39a","#c6c79f","#c8b495","#b9a8a1","#9fb7bd"],
+    vars:{"--bg":"rgba(18,32,26,.29)","--card":"rgba(18,32,26,.55)","--side":"rgba(18,32,26,.55)","--ink":"#eef5f0","--muted":"#b7cec2","--line":"rgba(238,245,240,.18)","--banner":"rgba(125,154,142,.40)","--solid":"#162a22","--edge":"238,245,240"}},
+  frostPlum:{name:"Frost · Obsidian plum",dark:true,glass:true,frost:true,grad:["#5e3760","#1e1420"],colors:["#c9b3ca","#b7a4d0","#a9b0d2","#c7b8a7","#d2aa9f","#cfa0b4","#bd9dc5"],
+    vars:{"--bg":"rgba(36,24,38,.29)","--card":"rgba(36,24,38,.55)","--side":"rgba(36,24,38,.55)","--ink":"#f3ecf3","--muted":"#c9b3ca","--line":"rgba(243,236,243,.18)","--banner":"rgba(78,42,79,.65)","--solid":"#2a1b2c","--edge":"243,236,243"}},
+  frostCoral:{name:"Frost · Coral horizon",dark:true,glass:true,frost:true,grad:["#915056","#29191c"],colors:["#e4b6b1","#d6a493","#dcbf98","#c8c4a0","#b1bea6","#c99194","#d0a9bd"],
+    vars:{"--bg":"rgba(41,25,28,.29)","--card":"rgba(41,25,28,.55)","--side":"rgba(41,25,28,.55)","--ink":"#faece6","--muted":"#e4b6b1","--line":"rgba(250,236,230,.18)","--banner":"rgba(145,80,86,.55)","--solid":"#341f23","--edge":"250,236,230"}}
 };
+/* groups in the theme picker (Customize) */
+const THEME_GROUPS=[["Colourful",id=>!THEMES[id].glass],["Glass",id=>THEMES[id].glass&&!THEMES[id].frost],["Frost",id=>THEMES[id].frost]];
 /* colour only in the top-left corner, the base colour from about the middle on (same recipe as Project Hub) */
 const glassGrad=t=>`linear-gradient(135deg, ${t.grad[0]} 0%, color-mix(in srgb, ${t.grad[0]} 45%, ${t.grad[1]}) 20%, ${t.grad[1]} 50%, ${t.grad[1]} 100%)`;
-const GLASS_VARS=["--bg","--card","--side","--ink","--muted","--line","--banner","--solid","--grad"];
+const GLASS_VARS=["--bg","--card","--side","--ink","--muted","--line","--banner","--solid","--grad","--edge"];
 function applyTheme(){
   const t=THEMES[S.theme]||THEMES.pastel,b=document.body;
-  b.classList.toggle("dark",!!t.dark);b.classList.toggle("glass",!!t.glass);
+  b.classList.toggle("dark",!!t.dark);b.classList.toggle("glass",!!t.glass);b.classList.toggle("frost",!!t.frost);
   GLASS_VARS.forEach(v=>b.style.removeProperty(v));
   if(t.glass){for(const k in t.vars)b.style.setProperty(k,t.vars[k]);b.style.setProperty("--grad",glassGrad(t))}
 }
@@ -443,7 +458,8 @@ window.addEventListener("afterprint",()=>{$("#printRoot").innerHTML=""});
 
 /* ---------- customize + backup ---------- */
 function buildDlg(){
-  $("#themes").innerHTML=Object.entries(THEMES).map(([id,t])=>`<div class="theme ${S.theme===id?"on":""} ${t.glass?(t.dark?"gl gd":"gl"):""}" data-th="${id}"${t.glass?` style="background:${glassGrad(t)}"`:""}><div>${t.colors.slice(0,5).map(c=>`<i style="background:${c}"></i>`).join("")}</div><small>${t.name}</small></div>`).join("");
+  const tile=id=>{const t=THEMES[id];return `<div class="theme ${S.theme===id?"on":""} ${t.glass?(t.dark?"gl gd":"gl"):""} ${t.frost?"fr":""}" data-th="${id}"${t.glass?` style="background:${glassGrad(t)}"`:""}><div>${[1,2,3,4,5,6,0].map(w=>`<i style="background:${t.colors[w]}"></i>`).join("")}</div><small>${t.name}</small></div>`};
+  $("#themes").innerHTML=THEME_GROUPS.map(([label,f])=>`<p class="tgroup">${label}</p><div class="tgrid">${Object.keys(THEMES).filter(f).map(tile).join("")}</div>`).join("");
   const order=[1,2,3,4,5,6,0];
   $("#dayRows").innerHTML=order.map(w=>`<div class="row"><span>${DAYN[w].slice(0,3)}</span><input type="color" data-c="${w}" value="${S.colors[w]}"><input type="text" data-e="${w}" value="${S.emoji[w]}" maxlength="4" placeholder="emoji"></div>`).join("");
   $("#wsSel").innerHTML=DAYN.map((n,i)=>`<option value="${i}" ${S.weekStart===i?"selected":""}>${n}</option>`).join("");
