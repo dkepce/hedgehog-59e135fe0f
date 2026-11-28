@@ -32,16 +32,16 @@ const THEMES={
     vars:{"--bg":"rgba(6,10,24,.28)","--card":"rgba(14,22,48,.46)","--side":"rgba(14,22,48,.46)","--ink":"#f3f5fa","--muted":"#b8c0d4","--line":"rgba(255,255,255,.13)","--banner":"rgba(255,210,63,.28)","--solid":"#16203d"}},
   /* "Frost" themes: Doruk's own Frost UI desktop styles (thinkpad-x390/frost-ui-reference). Glass look with muted,
      low-saturation colours and a thin light edge that is brighter at two opposite corners (body.frost, --edge).
-     Day colours are shades of each theme's own colour, set when the theme is chosen. */
-  frostSlate:{name:"Frost · Slate",dark:true,glass:true,frost:true,grad:["#3a5061","#131d27"],colors:["#b5c6d1","#9db7c9","#8fb4bd","#94bab4","#a7bcc4","#8ea7bb","#a2adc4"],
+     Day colours are a light-to-deep ramp of each theme's own colour, Monday lightest to Sunday deepest. */
+  frostSlate:{name:"Frost · Slate",dark:true,glass:true,frost:true,grad:["#3a5061","#131d27"],colors:["#7f9cb0","#c9d6df","#bdccd7","#b0c3cf","#a4b9c8","#98afc0","#8ba6b8"],
     vars:{"--bg":"rgba(22,33,43,.29)","--card":"rgba(22,33,43,.55)","--side":"rgba(22,33,43,.55)","--ink":"#f2f5f7","--muted":"#bec6cc","--line":"rgba(255,255,255,.18)","--banner":"rgba(143,177,191,.32)","--solid":"#16212b","--edge":"255,255,255"}},
-  frostCappuccino:{name:"Frost · Cappuccino",dark:false,glass:true,frost:true,grad:["#a88d72","#ddd2c4"],colors:["#e2d5c4","#d9c4ad","#cdb497","#dccfbd","#c8ac94","#d4bba5","#c2a88f"],
+  frostCappuccino:{name:"Frost · Cappuccino",dark:false,glass:true,frost:true,grad:["#a88d72","#ddd2c4"],colors:["#b39577","#e8ddd0","#dfd1c1","#d6c5b2","#ceb9a4","#c5ad95","#bca186"],
     vars:{"--bg":"rgba(255,250,244,.30)","--card":"rgba(255,250,244,.55)","--side":"rgba(255,250,244,.55)","--ink":"#2e241b","--muted":"#6e5c4c","--line":"rgba(74,58,44,.18)","--banner":"#a8917a","--solid":"#efe7dc","--edge":"255,255,255"}},
-  frostSage:{name:"Frost · Sage mist",dark:true,glass:true,frost:true,grad:["#4f6c62","#12201a"],colors:["#c4d6cb","#b7cec2","#9fbcae","#a9c3a8","#8fae9f","#b0c6b8","#9bb4a6"],
+  frostSage:{name:"Frost · Sage mist",dark:true,glass:true,frost:true,grad:["#4f6c62","#12201a"],colors:["#7d9a8e","#d2e1d8","#c4d5cc","#b6c9bf","#a8beb3","#99b2a7","#8ba69a"],
     vars:{"--bg":"rgba(18,32,26,.29)","--card":"rgba(18,32,26,.55)","--side":"rgba(18,32,26,.55)","--ink":"#eef5f0","--muted":"#b7cec2","--line":"rgba(238,245,240,.18)","--banner":"rgba(125,154,142,.40)","--solid":"#162a22","--edge":"238,245,240"}},
-  frostPlum:{name:"Frost · Obsidian plum",dark:true,glass:true,frost:true,grad:["#5e3760","#1e1420"],colors:["#dccbdb","#c9b3ca","#b8a0bb","#c3a9c4","#ad94b3","#d1bcd0","#b59cb0"],
+  frostPlum:{name:"Frost · Obsidian plum",dark:true,glass:true,frost:true,grad:["#5e3760","#1e1420"],colors:["#a07fa6","#e2d3e2","#d7c5d8","#ccb7ce","#c1a9c4","#b69bba","#ab8db0"],
     vars:{"--bg":"rgba(36,24,38,.29)","--card":"rgba(36,24,38,.55)","--side":"rgba(36,24,38,.55)","--ink":"#f3ecf3","--muted":"#c9b3ca","--line":"rgba(243,236,243,.18)","--banner":"rgba(78,42,79,.65)","--solid":"#2a1b2c","--edge":"243,236,243"}},
-  frostCoral:{name:"Frost · Coral horizon",dark:true,glass:true,frost:true,grad:["#915056","#29191c"],colors:["#efd2ca","#e4b6b1","#d9a19f","#e8c3b8","#cf9292","#e0ada6","#d39a97"],
+  frostCoral:{name:"Frost · Coral horizon",dark:true,glass:true,frost:true,grad:["#915056","#29191c"],colors:["#c67f82","#f2d8d0","#ebc9c3","#e3bab6","#dcaca9","#d59d9c","#cd8e8f"],
     vars:{"--bg":"rgba(41,25,28,.29)","--card":"rgba(41,25,28,.55)","--side":"rgba(41,25,28,.55)","--ink":"#faece6","--muted":"#e4b6b1","--line":"rgba(250,236,230,.18)","--banner":"rgba(145,80,86,.55)","--solid":"#341f23","--edge":"250,236,230"}}
 };
 /* groups in the theme picker (Customize) */
@@ -66,9 +66,9 @@ function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 let S=Object.assign({},DEFAULT_S,load("hedgehog.settings",null)||load("planner.settings",null)||{});
 const migrateLab=()=>{if(S.labUrl==="https://dkepce.github.io/labgorilla/")S.labUrl=DEFAULT_S.labUrl};   // the first default address no longer exists
 migrateLab();
-/* first Frost build had rainbow day colours: switch to the theme's own shades if they were never changed */
-const FROST_V1={frostSlate:['#a3b6c4','#8fb1bf','#98bfb5','#c5c09f','#c6ab97','#c19ea4','#a99fc0'],frostCappuccino:['#dcc3b2','#d2bfa5','#c3c6aa','#bfcbc2','#bcc3cc','#cbbccb','#d9bdb4'],frostSage:['#b7cec2','#93bba9','#a7c39a','#c6c79f','#c8b495','#b9a8a1','#9fb7bd'],frostPlum:['#c9b3ca','#b7a4d0','#a9b0d2','#c7b8a7','#d2aa9f','#cfa0b4','#bd9dc5'],frostCoral:['#e4b6b1','#d6a493','#dcbf98','#c8c4a0','#b1bea6','#c99194','#d0a9bd']};
-if(FROST_V1[S.theme]&&JSON.stringify(S.colors)===JSON.stringify(FROST_V1[S.theme]))S.colors=THEMES[S.theme].colors.slice();
+/* earlier Frost builds had other day colours: switch to the current ones if they were never changed */
+const FROST_OLD={frostSlate:[['#a3b6c4','#8fb1bf','#98bfb5','#c5c09f','#c6ab97','#c19ea4','#a99fc0'],['#b5c6d1','#9db7c9','#8fb4bd','#94bab4','#a7bcc4','#8ea7bb','#a2adc4']],frostCappuccino:[['#dcc3b2','#d2bfa5','#c3c6aa','#bfcbc2','#bcc3cc','#cbbccb','#d9bdb4'],['#e2d5c4','#d9c4ad','#cdb497','#dccfbd','#c8ac94','#d4bba5','#c2a88f']],frostSage:[['#b7cec2','#93bba9','#a7c39a','#c6c79f','#c8b495','#b9a8a1','#9fb7bd'],['#c4d6cb','#b7cec2','#9fbcae','#a9c3a8','#8fae9f','#b0c6b8','#9bb4a6']],frostPlum:[['#c9b3ca','#b7a4d0','#a9b0d2','#c7b8a7','#d2aa9f','#cfa0b4','#bd9dc5'],['#dccbdb','#c9b3ca','#b8a0bb','#c3a9c4','#ad94b3','#d1bcd0','#b59cb0']],frostCoral:[['#e4b6b1','#d6a493','#dcbf98','#c8c4a0','#b1bea6','#c99194','#d0a9bd'],['#efd2ca','#e4b6b1','#d9a19f','#e8c3b8','#cf9292','#e0ada6','#d39a97']]};
+if((FROST_OLD[S.theme]||[]).some(c=>JSON.stringify(c)===JSON.stringify(S.colors)))S.colors=THEMES[S.theme].colors.slice();
 if(S.lblBanner==="WEEKLY PLAN")S.lblBanner="HEDGEHOG";
 let D=load("hedgehog.data",null)||load("planner.data",null)||{};
 
