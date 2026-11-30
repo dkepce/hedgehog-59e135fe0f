@@ -402,7 +402,7 @@ $("#sSave").onclick=()=>{
    An event is {t,time, end?, endDate?, loc?:{v,src}, link?, ppl?:[{n,e,p}], note?}.
    Location: "auto" recognises TU Wien rooms (e.g. AG0120 → TU Wien map) and addresses (→ Google Maps).
    People and places typed once are kept in D.people / D.places and suggested again. */
-const EVF=["t","time","end","endDate","loc","link","ppl","note"];
+const EVF=["t","time","end","endDate","loc","link","ppl","note","chk"];
 function pickEv(o){const r={};EVF.forEach(f=>{if(o[f]!=null&&o[f]!==""&&!(Array.isArray(o[f])&&!o[f].length))r[f]=JSON.parse(JSON.stringify(o[f]))});return r}
 const timeRange=e=>e.endDate?(e.time||""):e.time?(e.time+(e.end?"–"+e.end:"")):(e.end?"–"+e.end:"");
 const TU_ROOM=/^\s*([A-Z]{2})\s?(\d{2})\s?([0-9]{2}[A-Z]?|[A-Z][0-9]{1,2})\s*$/i;
@@ -446,8 +446,9 @@ function linkInfo(v){
 const recChip=(i,full)=>i?`<${i.url?`a href="${esc(i.url)}" target="_blank" rel="noopener"`:"span"} class="rec" style="--k:${i.col}" title="${esc(i.kind+(i.src?" · opens "+i.src:""))}">${i.icon} ${full?`<b>${esc(i.kind)}</b> `:""}${esc(full?i.label:(i.name||i.label))}${full&&i.src?` <small>· ${esc(i.src)}</small>`:""}${i.url&&full?" ↗":""}</${i.url?"a":"span"}>`:"";
 function evMeta(e){
   const li=locInfo(e.loc),ki=e.link?linkInfo(e.link):null,n=(e.ppl||[]).length;
-  if(!li&&!ki&&!n&&!e.note)return "";
-  return `<div class="evmeta">${recChip(li)}${ki&&!ki.bad?recChip(ki):""}${n?`<span class="rec ppl" title="${esc(e.ppl.map(p=>p.n||p.e).join(", "))}">👥 ${n}</span>`:""}${e.note?'<span class="rec ppl" title="Has notes">📝</span>':""}</div>`;
+  const ck=e.chk||[],cd=ck.filter(c=>c.d).length;
+  if(!li&&!ki&&!n&&!e.note&&!ck.length)return "";
+  return `<div class="evmeta">${recChip(li)}${ki&&!ki.bad?recChip(ki):""}${n?`<span class="rec ppl" title="${esc(e.ppl.map(p=>p.n||p.e).join(", "))}">👥 ${n}</span>`:""}${e.note?'<span class="rec ppl" title="Has notes">📝</span>':""}${ck.length?`<span class="rec ppl${cd===ck.length?" cdone":""}" title="${esc(ck.map(c=>(c.d?"☑ ":"☐ ")+c.t).join(", "))}">☑ ${cd}/${ck.length}</span>`:""}</div>`;
 }
 
 /* --- the edit window --- */
@@ -472,6 +473,7 @@ function evOpen(k,ref,dup,preset){
   $("#eLoc").value=(b.loc&&b.loc.v)||"";$("#eLocSrc").value=(b.loc&&b.loc.src)||"auto";
   $("#eLink").value=b.link||"";$("#eNote").value=b.note||"";
   $("#ePpl").innerHTML="";(b.ppl||[]).forEach(p=>addPplRow(p));
+  $("#eChk").innerHTML="";(b.chk||[]).forEach(c=>addChkRow(c));
   $("#eScopeRow").style.display=isS&&!dup?"":"none";document.querySelector("input[name=eScope][value=one]").checked=true;
   $("#eEDate").disabled=!!isS&&!dup;
   $("#eDelete").style.display=ref&&!dup?"":"none";$("#eDelete").textContent=isS?"Remove this day":"Delete";
@@ -487,6 +489,18 @@ function addPplRow(p){
   r.innerHTML=`<input class="pn" list="pplList" placeholder="Name" value="${esc(p.n||"")}"><input class="pe" type="email" placeholder="Email" value="${esc(p.e||"")}"><input class="pt" type="tel" placeholder="Phone (optional)" value="${esc(p.p||"")}"><button type="button" class="x" title="Remove">✕</button>`;
   $("#ePpl").appendChild(r);return r;
 }
+function addChkRow(c,after){
+  c=c||{};const r=document.createElement("div");r.className="crow";
+  r.innerHTML=`<input type="checkbox" class="cd" ${c.d?"checked":""}><input class="ct" placeholder="Checklist item" value="${esc(c.t||"")}"><button type="button" class="x" title="Remove">✕</button>`;
+  if(after)after.after(r);else $("#eChk").appendChild(r);return r;
+}
+$("#eAddC").onclick=()=>addChkRow().querySelector(".ct").focus();
+$("#eChk").addEventListener("click",e=>{if(e.target.classList.contains("x"))e.target.closest(".crow").remove()});
+$("#eChk").addEventListener("keydown",e=>{   // Enter = next item, Backspace on an empty item = remove it
+  const r=e.target.closest(".crow");if(!r||!e.target.classList.contains("ct"))return;
+  if(e.key==="Enter"){e.preventDefault();e.stopPropagation();addChkRow(null,r).querySelector(".ct").focus()}
+  else if(e.key==="Backspace"&&!e.target.value){e.preventDefault();const p=r.previousElementSibling;r.remove();if(p)p.querySelector(".ct").focus()}
+});
 function evSync(){
   $("#eLocRec").innerHTML=recChip(locInfo({v:$("#eLoc").value,src:$("#eLocSrc").value}),1)||'<span class="dim">Room (e.g. AG0120), address or place</span>';
   const li=linkInfo($("#eLink").value);
@@ -509,6 +523,7 @@ function evRead(){
   const d=$("#eDate").value,ed=$("#eEDate").value;if(ed&&ed>d)o.endDate=ed;
   if($("#eLoc").value.trim())o.loc={v:$("#eLoc").value.trim(),src:$("#eLocSrc").value};
   o.ppl=[...$("#ePpl").querySelectorAll(".prow")].map(r=>({n:r.querySelector(".pn").value.trim(),e:r.querySelector(".pe").value.trim(),p:r.querySelector(".pt").value.trim()})).filter(p=>p.n||p.e||p.p).map(p=>{Object.keys(p).forEach(x=>{if(!p[x])delete p[x]});return p});
+  o.chk=[...$("#eChk").querySelectorAll(".crow")].map(r=>({t:r.querySelector(".ct").value.trim(),d:r.querySelector(".cd").checked})).filter(c=>c.t).map(c=>c.d?c:{t:c.t});
   return {o,d};
 }
 function rememberHub(o){
@@ -548,7 +563,7 @@ $("#eDelete").onclick=()=>{const ed=evEd;if(!ed||!ed.ref)return;
   else D.series.find(s=>s.id===ed.ref.slice(1)).skip.push(ed.k);
   EM.close();evEd=null;render()};
 $("#eRepeat").onclick=()=>{const s=D.series.find(x=>x.id===evEd.ref.slice(1));EM.close();evEd=null;openSeries(s)};
-EM.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&!e.target.closest(".prow")&&e.target.list==null){e.preventDefault();evSave(false)}});
+EM.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&!e.target.closest(".prow")&&!e.target.closest(".crow")&&e.target.list==null){e.preventDefault();evSave(false)}});
 const evWhere=e=>{const l=locInfo(e.loc),k=e.link?linkInfo(e.link):null;return [l&&l.label,k&&!k.bad&&(k.name||k.label)].filter(Boolean).join(" · ")};
 
 /* ---------- PDF export (print dialog → "Save as PDF") ---------- */
