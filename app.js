@@ -87,7 +87,7 @@ function mOpts(v){const l=Array.from({length:12},(_,i)=>String(i*5).padStart(2,"
 
 /* make sure the data has every part the app expects (also runs after a restore) */
 function fixData(){
-  D.days=D.days||{};D.todo=D.todo||{};D.series=D.series||[];D.habits=D.habits||[];D.hlog=D.hlog||{};
+  D.days=D.days||{};D.todo=D.todo||{};D.series=D.series||[];D.habits=D.habits||[];D.hlog=D.hlog||{};D.people=D.people||[];D.places=D.places||[];
   Object.values(D.days).forEach(x=>{x.events=x.events||[];x.tasks=x.tasks||[];x.events.forEach(e=>{if(!/^\d\d:\d\d$/.test(e.time||""))e.time=to24(e.time)})});
   D.series.forEach(s=>{s.skip=s.skip||[];s.over=s.over||{};s.days=s.days||[]});
 }
@@ -136,8 +136,9 @@ function occurs(s,k){
 }
 /* every event shown on a day: its own events + occurrences of repeating series, sorted by time */
 function dayEvents(k){
-  const a=peek(k).events.map((e,i)=>({src:"o",ref:"o"+i,t:e.t,time:e.time||""}));
-  D.series.forEach(s=>{if(occurs(s,k)){const o=s.over[k]||s;a.push({src:"s",ref:"s"+s.id,sid:s.id,t:o.t,time:o.time||""})}});
+  const a=peek(k).events.map((e,i)=>Object.assign(pickEv(e),{src:"o",ref:"o"+i,time:e.time||""}));
+  for(let n=1;n<=62;n++){const fk=key(addDays(parseKey(k),-n));peek(fk).events.forEach((e,i)=>{if(e.endDate&&e.endDate>=k)a.push(Object.assign(pickEv(e),{src:"c",ref:"o"+i,from:fk,time:""}))})}   // multi-day events continue here
+  D.series.forEach(s=>{if(occurs(s,k))a.push(Object.assign(pickEv(s),s.over[k]||{},{src:"s",ref:"s"+s.id,sid:s.id}))});
   (lab.items[k]||[]).forEach(x=>a.push({src:"l",ref:"l",t:x.t,time:x.time||"",href:x.code?"#/entry/"+encodeURIComponent(x.code):"#/calendar/"+k}));   // read-only lab book items
   return a.sort((x,y)=>(x.time||"99:99").localeCompare(y.time||"99:99"));
 }
@@ -161,12 +162,10 @@ function taskRow(t,j,k){
   if(isEd("t",k,j))return `<div class="task edit"><input class="ed" value="${esc(t.t)}"><button class="ok" type="button" data-save="1">✓</button><button class="no" type="button" data-cancel="1">✕</button>${moveBox(k)}</div>`;
   return `<div class="task ${t.d?"done":""}" draggable="true" data-drag="t" data-ref="${j}"><input type="checkbox" data-t="${j}" ${t.d?"checked":""}><span class="t" data-edit="t" data-ref="${j}">${esc(t.t)}</span><button class="x dup" data-dup="t|${j}" type="button" title="Duplicate">⧉</button><button class="x" data-del="${j}" type="button" title="Delete">✕</button></div>`}
 function evRow(e,k){
-  if(isEd("ev",k,e.ref)){
-    const[h,m]=(e.time||":").split(":");
-    const ser=e.src==="s"?`<div class="row2"><button class="lnk" type="button" data-series="${e.sid}">↻ Edit the whole series…</button></div>`:"";
-    return `<div class="ev edit"><select class="eh">${hOpts(h)}</select>:<select class="em">${mOpts(m||"00")}</select><input class="ed" value="${esc(e.t)}"><button class="ok" type="button" data-save="1">✓</button><button class="no" type="button" data-cancel="1">✕</button>${moveBox(k,ser)}</div>`}
   if(e.src==="l")return `<div class="ev lab" title="From your lab book (read-only)"><span>${esc(e.time)}</span>🧪 ${esc(e.t)}<a class="labl" href="${esc(labBase()+e.href)}" target="_blank" rel="noopener" title="Open in Lab book">↗</a></div>`;
-  return `<div class="ev" draggable="true" data-drag="ev" data-edit="ev" data-ref="${e.ref}"><span>${esc(e.time)}</span>${esc(e.t)}${e.src==="s"?'<b class="rep" title="Repeating event">↻</b>':""}<button class="x dup" data-dup="ev|${e.ref}" type="button" title="Duplicate">⧉</button><button class="x" data-evdel="${e.ref}" type="button" title="${e.src==="s"?"Remove only this one":"Delete"}">✕</button></div>`}
+  if(e.src==="c")return `<div class="ev cont" data-evopen="${e.from}|${e.ref}" title="Continues from an earlier day — click to open"><span>${e.endDate===k&&e.end?"until "+esc(e.end):"all day"}</span><div class="et">↦ ${esc(e.t)}${evMeta(e)}</div></div>`;
+  const ed=e.endDate?parseKey(e.endDate):null;
+  return `<div class="ev" draggable="true" data-drag="ev" data-evopen="${k}|${e.ref}" data-ref="${e.ref}" title="Click to open"><span>${esc(timeRange(e))}</span><div class="et">${esc(e.t)}${ed?` <i class="till">→ ${DAYN[ed.getDay()].slice(0,3)} ${ed.getDate()}</i>`:""}${e.src==="s"?'<b class="rep" title="Repeating event">↻</b>':""}${evMeta(e)}</div><button class="x dup" data-dup="ev|${e.ref}" type="button" title="Duplicate">⧉</button><button class="x" data-evdel="${e.ref}" type="button" title="${e.src==="s"?"Remove only this one":"Delete"}">✕</button></div>`}
 
 function render(){
   applyTheme();
@@ -262,13 +261,14 @@ $("#board").addEventListener("click",e=>{
   const s=e.target.closest(".day");if(!s)return;const k=s.dataset.k,tg=e.target;
   if(tg.dataset.del!=null){day(k).tasks.splice(+tg.dataset.del,1);render()}
   else if(tg.dataset.evdel){delEvent(k,tg.dataset.evdel)}
-  else if(tg.dataset.addev){addEvent(s)}
+  else if(tg.dataset.addev){if(s.querySelector("[data-add=ev]").value.trim())addEvent(s);else{const h=s.querySelector(".eh").value;evOpen(k,null,false,{time:h?h+":"+s.querySelector(".em").value:""})}}
   else if(tg.dataset.repeat){
     const h=s.querySelector(".eh").value,m=s.querySelector(".em").value;
     openSeries({t:s.querySelector("[data-add=ev]").value.trim(),time:h?h+":"+m:"",start:k,kind:"weekly",days:[parseKey(k).getDay()],until:""});
   }
   else if(tg.dataset.series){editing=null;openSeries(D.series.find(x=>x.id===tg.dataset.series))}
-  else if(tg.dataset.dup){const[type,ref]=tg.dataset.dup.split("|");editing={type,k,ref,mode:"copy"};render()}
+  else if(tg.dataset.dup){const[type,ref]=tg.dataset.dup.split("|");if(type==="ev")evOpen(k,ref,true);else{editing={type,k,ref,mode:"copy"};render()}}
+  else{const o=tg.closest("[data-evopen]");if(o&&!tg.closest("a")&&!tg.closest(".x")){const[kk,ref]=o.dataset.evopen.split("|");evOpen(kk,ref)}}
 });
 $("#board").addEventListener("keydown",e=>{
   if(e.key!=="Enter"||!e.target.dataset.add)return;const sec=e.target.closest(".day");
@@ -305,18 +305,6 @@ function saveEdit(root){
     const it=dd.tasks[+ed.ref];
     if(copy)day(to).tasks.push({t:txt||it.t,d:false});
     else{if(txt)it.t=txt;if(to!==ed.k){dd.tasks.splice(+ed.ref,1);day(to).tasks.push(it)}}
-  }else{
-    const h=root.querySelector(".eh").value,m=root.querySelector(".em").value,time=h?h+":"+m:"";
-    if(ed.ref[0]==="o"){
-      const i=+ed.ref.slice(1),it=dd.events[i];
-      if(copy)day(to).events.push({t:txt||it.t,time});
-      else{if(txt)it.t=txt;it.time=time;if(to!==ed.k){dd.events.splice(i,1);day(to).events.push(it)}}
-    }else{
-      const s=D.series.find(x=>x.id===ed.ref.slice(1)),cur=s.over[ed.k]||s,t=txt||cur.t;
-      if(copy)day(to).events.push({t,time});
-      else if(to===ed.k)s.over[ed.k]={t,time};                       // change only this one day
-      else{s.skip.push(ed.k);day(to).events.push({t,time})}          // moved away: becomes a normal event
-    }
   }
   editing=null;render();
 }
@@ -349,10 +337,10 @@ $("#board").addEventListener("drop",e=>{
     if(copy)day(to).tasks.push({t:it.t,d:false});else day(to).tasks.push(day(from).tasks.splice(+ref,1)[0]);
   }else if(ref[0]==="o"){
     const it=day(from).events[+ref.slice(1)];
-    if(copy)day(to).events.push({t:it.t,time:it.time});else day(to).events.push(day(from).events.splice(+ref.slice(1),1)[0]);
+    if(copy)day(to).events.push(pickEv(it));else day(to).events.push(day(from).events.splice(+ref.slice(1),1)[0]);
   }else{
-    const s=D.series.find(x=>x.id===ref.slice(1)),cur=s.over[from]||s;
-    day(to).events.push({t:cur.t,time:cur.time||""});if(!copy)s.skip.push(from);
+    const s=D.series.find(x=>x.id===ref.slice(1));
+    const v=Object.assign(pickEv(s),s.over[from]||{});day(to).events.push(pickEv(v));if(!copy)s.skip.push(from);
   }
   render();
 });
@@ -395,6 +383,159 @@ $("#sSave").onclick=()=>{
   $("#dlgSeries").close();editing=null;render();
 };
 
+
+/* ---------- event details: from–to, location, online link, participants ----------
+   An event is {t,time, end?, endDate?, loc?:{v,src}, link?, ppl?:[{n,e,p}], note?}.
+   Location: "auto" recognises TU Wien rooms (e.g. AG0120 → TU Wien map) and addresses (→ Google Maps).
+   People and places typed once are kept in D.people / D.places and suggested again. */
+const EVF=["t","time","end","endDate","loc","link","ppl","note"];
+function pickEv(o){const r={};EVF.forEach(f=>{if(o[f]!=null&&o[f]!==""&&!(Array.isArray(o[f])&&!o[f].length))r[f]=JSON.parse(JSON.stringify(o[f]))});return r}
+const timeRange=e=>e.endDate?(e.time||""):e.time?(e.time+(e.end?"–"+e.end:"")):(e.end?"–"+e.end:"");
+const TU_ROOM=/^\s*([A-Z]{2})\s?(\d{2})\s?([0-9]{2}[A-Z]?|[A-Z][0-9]{1,2})\s*$/i;
+const TU_WORDS=/\b(tu ?wien|tuw|hörsaal|hoersaal|hs ?\d+|seminarraum|sem ?r|zeichensaal|kuppelsaal|prechtlsaal|freihaus|tuthesky|gm ?\d|ei ?\d+)\b/i;
+const ADDR=/(stra(ß|ss)e|str\.|gasse|platz|weg\b|allee|ring\b|kai\b|lände|zeile|steig|promenade|street|road|avenue|\bave\b|lane|sokak|sok\.|cadde|caddesi|mahalle|bulvar|\b\d{4,5}\s+\p{L})/iu;
+const isUrl=v=>/^(https?:\/\/|www\.)\S+$/i.test(String(v||"").trim())||/^[a-z0-9-]+(\.[a-z0-9-]+)+\/\S*$/i.test(String(v||"").trim());
+const fixUrl=v=>{v=String(v||"").trim();return /^https?:\/\//i.test(v)?v:"https://"+v};
+const gMaps=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+const tuMap=q=>"https://maps.tuwien.ac.at/?q="+encodeURIComponent(q);
+/* what a location text is → {icon,label,kind,url,col} */
+function locInfo(loc){
+  if(!loc||!String(loc.v||"").trim())return null;
+  const v=String(loc.v).trim(),src=loc.src||"auto";
+  if(src==="text")return {icon:"📍",kind:"Place",label:v,url:"",col:"#9a8f7a"};
+  if(src!=="tuw"&&src!=="gm"&&isUrl(v))return linkInfo(v);
+  const m=v.match(TU_ROOM);
+  if(src==="tuw"||(src==="auto"&&(m||TU_WORDS.test(v)))){
+    const q=m?(m[1]+m[2]+m[3]).toUpperCase():v;
+    return {icon:"🏛",kind:m?"TU Wien room":"TU Wien",label:m?q:v,url:tuMap(q),col:"#006699",src:"TU Wien map"}}
+  return {icon:"📍",kind:ADDR.test(v)?"Address":"Place",label:v,url:gMaps(v),col:"#34a853",src:"Google Maps"};
+}
+const LINKS=[
+  [/(^|\.)zoom\.(us|com)$/,"Zoom","🎥","#2D8CFF"],[/^teams\.(microsoft|live)\.com$/,"Microsoft Teams","🟪","#6264A7"],
+  [/^meet\.google\.com$/,"Google Meet","🟢","#00897B"],[/(^|\.)webex\.com$/,"Webex","🌐","#07A0C3"],
+  [/^meet\.jit\.si$|jitsi/,"Jitsi","🎥","#1D76BA"],[/(^|\.)whereby\.com$/,"Whereby","🎥","#6b5cff"],
+  [/(^|\.)skype\.com$/,"Skype","💬","#00AFF0"],[/(^|\.)discord\.(gg|com)$/,"Discord","🎮","#5865F2"],
+  [/goto(meeting)?\.com$|gotomeet\.me$/,"GoTo Meeting","🎥","#f68d2e"],[/bigbluebutton|(^|\.)bbb\./,"BigBlueButton","🎥","#283274"],
+  [/^tuwel\.tuwien\.ac\.at$/,"TUWEL","🎓","#006699"],[/^tiss\.tuwien\.ac\.at$/,"TISS","🎓","#006699"],
+  [/(^|\.)youtube\.com$|^youtu\.be$/,"YouTube","▶","#FF0000"],[/^docs\.google\.com$|^drive\.google\.com$/,"Google Drive","📄","#1a73e8"]];
+function linkInfo(v){
+  v=String(v||"").trim();if(!v)return null;
+  let u;try{u=new URL(fixUrl(v))}catch(e){return {icon:"⚠",kind:"Not a web address",label:v,url:"",col:"#c0504d",bad:1}}
+  if(!/^https?:$/.test(u.protocol)||!u.hostname.includes("."))return {icon:"⚠",kind:"Not a web address",label:v,url:"",col:"#c0504d",bad:1};
+  const h=u.hostname.replace(/^www\./,"").toLowerCase(),L=LINKS.find(x=>x[0].test(h));
+  if(!L)return {icon:"🔗",kind:"Link",label:h,url:u.href,col:"#7a8794"};
+  let label=L[1];const id=(u.pathname.match(/\/(?:j|w|s|my)\/(\d{9,11})/)||[])[1];
+  if(id)label+=" · "+id.replace(/(\d{3})(\d{3,4})(\d{4})$/,"$1 $2 $3");
+  else if(L[1]==="Google Meet"&&u.pathname.length>4)label+=" · "+u.pathname.slice(1);
+  return {icon:L[2],kind:"Online meeting",label,name:L[1],url:u.href,col:L[3]};
+}
+const recChip=(i,full)=>i?`<${i.url?`a href="${esc(i.url)}" target="_blank" rel="noopener"`:"span"} class="rec" style="--k:${i.col}" title="${esc(i.kind+(i.src?" · opens "+i.src:""))}">${i.icon} ${full?`<b>${esc(i.kind)}</b> `:""}${esc(full?i.label:(i.name||i.label))}${full&&i.src?` <small>· ${esc(i.src)}</small>`:""}${i.url&&full?" ↗":""}</${i.url?"a":"span"}>`:"";
+function evMeta(e){
+  const li=locInfo(e.loc),ki=e.link?linkInfo(e.link):null,n=(e.ppl||[]).length;
+  if(!li&&!ki&&!n&&!e.note)return "";
+  return `<div class="evmeta">${recChip(li)}${ki&&!ki.bad?recChip(ki):""}${n?`<span class="rec ppl" title="${esc(e.ppl.map(p=>p.n||p.e).join(", "))}">👥 ${n}</span>`:""}${e.note?'<span class="rec ppl" title="Has notes">📝</span>':""}</div>`;
+}
+
+/* --- the edit window --- */
+let evEd=null;   // {k, ref|null, dup}
+const EM=$("#dlgEvent");
+$("#eH").innerHTML=$("#eEH").innerHTML=hOpts("");
+function evBase(k,ref){
+  if(!ref)return {};
+  if(ref[0]==="o")return peek(k).events[+ref.slice(1)]||{};
+  const s=D.series.find(x=>x.id===ref.slice(1));return s?Object.assign(pickEv(s),s.over[k]||{}):{};
+}
+function setHM(h,m,v){const[a,b]=(v||":").split(":");$(h).innerHTML=hOpts(a||"");$(m).innerHTML=mOpts(b||"00")}
+function evOpen(k,ref,dup,preset){
+  const b=Object.assign({},evBase(k,ref),preset||{});
+  const isS=ref&&ref[0]==="s";
+  let date=k;if(dup){const nk=key(addDays(parseKey(k),1));date=nk}
+  evEd={k,ref:ref||null,dup:!!dup};
+  $("#eHead").textContent=dup?"⧉ Duplicate event":ref?(isS?"↻ Event (repeating)":"Event"):"New event";
+  $("#eTitle").value=b.t||"";
+  $("#eDate").value=date;setHM("#eH","#eM",b.time);
+  $("#eEDate").value=b.endDate||date;setHM("#eEH","#eEM",b.end);
+  $("#eLoc").value=(b.loc&&b.loc.v)||"";$("#eLocSrc").value=(b.loc&&b.loc.src)||"auto";
+  $("#eLink").value=b.link||"";$("#eNote").value=b.note||"";
+  $("#ePpl").innerHTML="";(b.ppl||[]).forEach(p=>addPplRow(p));
+  $("#eScopeRow").style.display=isS&&!dup?"":"none";document.querySelector("input[name=eScope][value=one]").checked=true;
+  $("#eEDate").disabled=!!isS&&!dup;
+  $("#eDelete").style.display=ref&&!dup?"":"none";$("#eDelete").textContent=isS?"Remove this day":"Delete";
+  $("#eDup").style.display=ref&&!dup?"":"none";
+  $("#eRepeat").style.display=isS&&!dup?"":"none";
+  $("#eErr").textContent="";
+  $("#placeList").innerHTML=(D.places||[]).map(p=>`<option value="${esc(p)}">`).join("");
+  $("#pplList").innerHTML=(D.people||[]).map(p=>`<option value="${esc(p.n)}">${esc([p.e,p.p].filter(Boolean).join(" · "))}</option>`).join("");
+  evSync();EM.showModal();if(!b.t)$("#eTitle").focus();
+}
+function addPplRow(p){
+  p=p||{};const r=document.createElement("div");r.className="prow";
+  r.innerHTML=`<input class="pn" list="pplList" placeholder="Name" value="${esc(p.n||"")}"><input class="pe" type="email" placeholder="Email" value="${esc(p.e||"")}"><input class="pt" type="tel" placeholder="Phone (optional)" value="${esc(p.p||"")}"><button type="button" class="x" title="Remove">✕</button>`;
+  $("#ePpl").appendChild(r);return r;
+}
+function evSync(){
+  $("#eLocRec").innerHTML=recChip(locInfo({v:$("#eLoc").value,src:$("#eLocSrc").value}),1)||'<span class="dim">Room (e.g. AG0120), address or place</span>';
+  const li=linkInfo($("#eLink").value);
+  $("#eLinkRec").innerHTML=recChip(li,1)||'<span class="dim">Zoom, Teams, Google Meet, Webex… are recognised</span>';
+}
+$("#eLoc").addEventListener("input",evSync);$("#eLocSrc").addEventListener("change",evSync);$("#eLink").addEventListener("input",evSync);
+$("#eDate").addEventListener("change",()=>{if(!$("#eEDate").value||$("#eEDate").value<$("#eDate").value||$("#eEDate").disabled)$("#eEDate").value=$("#eDate").value});
+$("#eH").addEventListener("change",()=>{const h=$("#eH").value;if(h&&!$("#eEH").value&&h<"23"){$("#eEH").innerHTML=hOpts(String(+h+1).padStart(2,"0"));$("#eEM").innerHTML=mOpts($("#eM").value)}});
+$("#eAddP").onclick=()=>addPplRow().querySelector(".pn").focus();
+$("#ePpl").addEventListener("click",e=>{if(e.target.classList.contains("x"))e.target.closest(".prow").remove()});
+$("#ePpl").addEventListener("input",e=>{   // picking a known name fills in email + phone
+  if(!e.target.classList.contains("pn"))return;
+  const p=(D.people||[]).find(x=>x.n.toLowerCase()===e.target.value.trim().toLowerCase());if(!p)return;
+  const r=e.target.closest(".prow");if(!r.querySelector(".pe").value)r.querySelector(".pe").value=p.e||"";if(!r.querySelector(".pt").value)r.querySelector(".pt").value=p.p||"";
+});
+function evRead(){
+  const hm=(h,m)=>$(h).value?$(h).value+":"+$(m).value:"";
+  const o={t:$("#eTitle").value.trim(),time:hm("#eH","#eM"),end:hm("#eEH","#eEM"),note:$("#eNote").value.trim(),link:$("#eLink").value.trim()};
+  const d=$("#eDate").value,ed=$("#eEDate").value;if(ed&&ed>d)o.endDate=ed;
+  if($("#eLoc").value.trim())o.loc={v:$("#eLoc").value.trim(),src:$("#eLocSrc").value};
+  o.ppl=[...$("#ePpl").querySelectorAll(".prow")].map(r=>({n:r.querySelector(".pn").value.trim(),e:r.querySelector(".pe").value.trim(),p:r.querySelector(".pt").value.trim()})).filter(p=>p.n||p.e||p.p).map(p=>{Object.keys(p).forEach(x=>{if(!p[x])delete p[x]});return p});
+  return {o,d};
+}
+function rememberHub(o){
+  D.people=D.people||[];D.places=D.places||[];
+  (o.ppl||[]).forEach(p=>{
+    const f=D.people.find(x=>(p.e&&x.e&&x.e.toLowerCase()===p.e.toLowerCase())||(p.n&&x.n.toLowerCase()===p.n.toLowerCase()));
+    if(f){if(p.n)f.n=p.n;if(p.e)f.e=p.e;if(p.p)f.p=p.p}else if(p.n)D.people.push(Object.assign({},p));
+  });
+  D.people.sort((a,b)=>a.n.localeCompare(b.n));
+  if(o.loc&&!isUrl(o.loc.v)){D.places=[o.loc.v].concat(D.places.filter(x=>x!==o.loc.v)).slice(0,60)}
+}
+function evSave(asDup){
+  const {o,d}=evRead(),ed=evEd;
+  if(!o.t){$("#eTitle").focus();return}
+  if(!d){$("#eDate").focus();return}
+  if(o.endDate&&o.endDate<d||(!o.endDate&&o.time&&o.end&&o.end<o.time)){$("#eErr").textContent="The end is before the start.";return}
+  if(o.link&&linkInfo(o.link).bad){$("#eErr").textContent="The online link is not a web address (https://…).";return}
+  const v=pickEv(o);
+  if(!ed.ref||ed.dup||asDup)day(d).events.push(v);
+  else if(ed.ref[0]==="o"){
+    const list=day(ed.k).events,i=+ed.ref.slice(1);
+    if(d===ed.k)list[i]=v;else{list.splice(i,1);day(d).events.push(v)}
+  }else{
+    const s=D.series.find(x=>x.id===ed.ref.slice(1));delete v.endDate;
+    if(d!==ed.k){s.skip.push(ed.k);day(d).events.push(v)}                       // moved away: becomes a normal event
+    else if(document.querySelector("input[name=eScope]:checked").value==="all"){
+      EVF.forEach(f=>{if(f!=="endDate")delete s[f]});Object.assign(s,v);delete s.over[ed.k];
+    }else{const full={};EVF.forEach(f=>{if(f!=="endDate")full[f]=v[f]==null?"":v[f]});s.over[ed.k]=full}   // only this day
+  }
+  rememberHub(o);EM.close();evEd=null;render();
+}
+$("#eSave").onclick=()=>evSave(false);
+$("#eDup").onclick=()=>{const nk=key(addDays(parseKey($("#eDate").value||evEd.k),1));if($("#eDate").value===evEd.k){$("#eDate").value=nk;if(!$("#eEDate").disabled&&$("#eEDate").value<nk)$("#eEDate").value=nk}evSave(true)};
+$("#eCancel").onclick=()=>{EM.close();evEd=null};
+$("#eDelete").onclick=()=>{const ed=evEd;if(!ed||!ed.ref)return;
+  if(ed.ref[0]==="o"){if(!confirm("Delete this event?"))return;day(ed.k).events.splice(+ed.ref.slice(1),1)}
+  else D.series.find(s=>s.id===ed.ref.slice(1)).skip.push(ed.k);
+  EM.close();evEd=null;render()};
+$("#eRepeat").onclick=()=>{const s=D.series.find(x=>x.id===evEd.ref.slice(1));EM.close();evEd=null;openSeries(s)};
+EM.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&!e.target.closest(".prow")&&e.target.list==null){e.preventDefault();evSave(false)}});
+const evWhere=e=>{const l=locInfo(e.loc),k=e.link?linkInfo(e.link):null;return [l&&l.label,k&&!k.bad&&(k.name||k.label)].filter(Boolean).join(" · ")};
+
 /* ---------- PDF export (print dialog → "Save as PDF") ---------- */
 const xMode=()=>document.querySelector("input[name=xm]:checked").value;
 function unitsFor(){
@@ -424,7 +565,7 @@ function printWeek(ws,o){
     const k=key(d),dd=peek(k),wd=d.getDay();
     let h=`<div class="pc" style="--c:${S.colors[wd]}"><div class="ph">${esc(S.emoji[wd]||"")} ${DAYN[wd]}</div><div class="pd">${fmtLong(d)}</div>`;
     if(dd.focus)h+=`<div class="pf">${esc(dd.focus)}</div>`;
-    if(o.ev){const evs=dayEvents(k);h+=`<div class="ps">${esc(S.lblEvents)}</div>`+(evs.length?evs.map(e=>`<div class="pe"><b>${esc(e.time)}</b> ${esc(e.t)}${e.src==="s"?" ↻":""}</div>`).join(""):'<div class="pn">–</div>')}
+    if(o.ev){const evs=dayEvents(k);h+=`<div class="ps">${esc(S.lblEvents)}</div>`+(evs.length?evs.map(e=>`<div class="pe"><b>${esc(timeRange(e))}</b> ${esc(e.t)}${e.src==="s"?" ↻":""}${evWhere(e)?`<i> · ${esc(evWhere(e))}</i>`:""}</div>`).join(""):'<div class="pn">–</div>')}
     if(o.tk){const p=pct(dd.tasks);h+=`<div class="ps">${esc(S.lblTasks)}${p==null?"":" · "+p+"%"}</div>`+(dd.tasks.length?dd.tasks.map(t=>`<div class="pt ${t.d?"d":""}"><i>${t.d?"✓":""}</i><span>${esc(t.t)}</span></div>`).join(""):'<div class="pn">–</div>')}
     return h+"</div>";
   }).join("");
@@ -442,7 +583,7 @@ function printWeek(ws,o){
 function printDay(d,o){
   const k=key(d),dd=peek(k),wd=d.getDay(),c=S.colors[wd];
   let left="",right="";
-  if(o.ev){const evs=dayEvents(k);left+=`<div class="ds">${esc(S.lblEvents)}</div>`+(evs.length?evs.map(e=>`<div class="de"><b>${esc(e.time)||"all day"}</b><span>${esc(e.t)}${e.src==="s"?" ↻":""}</span></div>`).join(""):'<div class="dn">–</div>')}
+  if(o.ev){const evs=dayEvents(k);left+=`<div class="ds">${esc(S.lblEvents)}</div>`+(evs.length?evs.map(e=>`<div class="de"><b>${esc(timeRange(e))||"all day"}</b><span>${esc(e.t)}${e.src==="s"?" ↻":""}${evWhere(e)?` · ${esc(evWhere(e))}`:""}</span></div>`).join(""):'<div class="dn">–</div>')}
   if(o.hb&&D.habits.length){const log=D.hlog[k]||{};left+=`<div class="ds">Habits</div>`+D.habits.map(h=>`<div class="dt ${log[h.id]?"d":""}"><i>${log[h.id]?"✓":""}</i><span>${esc(h.name)}</span></div>`).join("")}
   if(o.tk){const p=pct(dd.tasks);right+=`<div class="ds">${esc(S.lblTasks)}${p==null?"":" · "+p+"%"}</div>`+dd.tasks.map(t=>`<div class="dt ${t.d?"d":""}"><i>${t.d?"✓":""}</i><span>${esc(t.t)}</span></div>`).join("")+Array.from({length:Math.max(0,12-dd.tasks.length)},()=>'<div class="dt blank"><i></i><span></span></div>').join("")}
   return `<section class="pp dayp" style="--c:${c}"><div class="dhd"><b>${esc(S.emoji[wd]||"")} ${DAYN[wd]}</b><span>${fmtLong(d)} · KW ${isoWeek(d)}</span></div>${dd.focus?`<div class="dfocus"><small>${esc(S.lblFocus)}</small> ${esc(dd.focus)}</div>`:""}<div class="dgrid ${left&&right?"":"one"}">${left?`<div class="dl">${left}</div>`:""}${right?`<div class="dr">${right}</div>`:""}</div><div class="dfoot">${esc(S.lblBanner)}</div></section>`;

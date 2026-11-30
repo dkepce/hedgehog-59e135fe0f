@@ -106,6 +106,24 @@
   <div class="dlgbtns"><button class="iconbtn danger" id="sDelete" type="button">Delete series</button><span style="flex:1"></span><button class="iconbtn" id="sCancel" type="button">Cancel</button><button class="iconbtn primary" id="sSave" type="button">Save</button></div>
 </dialog>
 
+<dialog id="dlgEvent" class="evdlg">
+  <h3 id="eHead" style="margin-top:0">Event</h3>
+  <div class="f"><label>Title</label><input id="eTitle" placeholder="e.g. Studio review"></div>
+  <div class="f"><label>From</label><span class="inl"><input type="date" id="eDate"><select id="eH"></select>:<select id="eM"></select></span></div>
+  <div class="f"><label>To</label><span class="inl"><input type="date" id="eEDate"><select id="eEH"></select>:<select id="eEM"></select></span></div>
+  <div class="f"><label>Location</label><span class="inl"><input id="eLoc" list="placeList" placeholder="AG0120, Althanstraße 14, café…" style="flex:1;min-width:160px">
+    <select id="eLocSrc" title="Look it up in"><option value="auto">Auto</option><option value="gm">Google Maps</option><option value="tuw">TU Wien map</option><option value="text">Text only</option></select></span></div>
+  <div class="f"><label></label><div id="eLocRec" class="recrow"></div></div>
+  <div class="f"><label>Online link</label><input id="eLink" placeholder="Paste a Zoom / Teams / Meet link"></div>
+  <div class="f"><label></label><div id="eLinkRec" class="recrow"></div></div>
+  <div class="f top"><label>Participants</label><div><div id="ePpl"></div><button class="lnk" id="eAddP" type="button">+ add participant</button></div></div>
+  <div class="f top"><label>Notes</label><textarea id="eNote" rows="2"></textarea></div>
+  <div class="f" id="eScopeRow"><label>Apply to</label><span class="inl"><label><input type="radio" name="eScope" value="one" checked> this day only</label><label><input type="radio" name="eScope" value="all"> the whole series</label><button class="lnk" id="eRepeat" type="button">↻ repeat settings…</button></span></div>
+  <datalist id="placeList"></datalist><datalist id="pplList"></datalist>
+  <div class="dim" id="eErr" style="color:#c0504d;min-height:1em"></div>
+  <div class="dlgbtns"><button class="iconbtn danger" id="eDelete" type="button">Delete</button><button class="iconbtn" id="eDup" type="button" title="Save a copy on another day">⧉ Duplicate</button><span style="flex:1"></span><button class="iconbtn" id="eCancel" type="button">Cancel</button><button class="iconbtn primary" id="eSave" type="button">Save</button></div>
+</dialog>
+
 <dialog id="dlgExport">
   <h3 style="margin-top:0">📄 Export to PDF</h3>
   <div class="opt modes"><label><input type="radio" name="xm" value="week" checked> 📅 Weekly planner</label><label><input type="radio" name="xm" value="day"> ☑️ Daily to-do list</label></div>
