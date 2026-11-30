@@ -160,7 +160,15 @@ function moveBox(k,extra){
 }
 function taskRow(t,j,k){
   if(isEd("t",k,j))return `<div class="task edit"><input class="ed" value="${esc(t.t)}"><button class="ok" type="button" data-save="1">✓</button><button class="no" type="button" data-cancel="1">✕</button>${moveBox(k)}</div>`;
-  return `<div class="task ${t.d?"done":""}" draggable="true" data-drag="t" data-ref="${j}"><input type="checkbox" data-t="${j}" ${t.d?"checked":""}><span class="t" data-edit="t" data-ref="${j}">${esc(t.t)}</span><button class="x dup" data-dup="t|${j}" type="button" title="Duplicate">⧉</button><button class="x" data-del="${j}" type="button" title="Delete">✕</button></div>`}
+  const sub=t.sub||[],nd=sub.filter(s=>s.d).length,show=sub.length||openSub===k+"|"+j;
+  return `<div class="task ${t.d?"done":""}" draggable="true" data-drag="t" data-ref="${j}"><input type="checkbox" data-t="${j}" ${t.d?"checked":""}><span class="t" data-edit="t" data-ref="${j}">${esc(t.t)}</span>${sub.length?`<em class="scount" title="Steps done">${nd}/${sub.length}</em>`:""}<button class="x sadd" data-addsub="${j}" type="button" title="Add steps">☰</button><button class="x dup" data-dup="t|${j}" type="button" title="Duplicate">⧉</button><button class="x" data-del="${j}" type="button" title="Delete">✕</button></div>`
+   +(show?`<div class="subs">${sub.map((s,i)=>isEd("st",k,j+"|"+i)
+     ?`<div class="task step edit"><input class="ed" value="${esc(s.t)}"><button class="ok" type="button" data-save="1">✓</button><button class="no" type="button" data-cancel="1">✕</button></div>`
+     :`<div class="task step ${s.d?"done":""}"><input type="checkbox" data-st="${j}|${i}" ${s.d?"checked":""}><span class="t" data-edit="st" data-ref="${j}|${i}">${esc(s.t)}</span><button class="x" data-sdel="${j}|${i}" type="button" title="Delete step">✕</button></div>`).join("")}<input class="add sub" data-add="st" data-j="${j}" placeholder="+ add step"></div>`:"")}
+/* sub-steps of a task: {t,d,sub:[{t,d}]}; the task is done when all its steps are */
+let openSub=null;   // "dayKey|taskIndex" whose step input is open
+const subCopy=t=>t.sub&&t.sub.length?{sub:t.sub.map(s=>({t:s.t,d:false}))}:{};
+function focusStep(k,j){const i=document.querySelector(`.day[data-k="${k}"] [data-add=st][data-j="${j}"]`);if(i)i.focus()}
 function evRow(e,k){
   if(e.src==="l")return `<div class="ev lab" title="From your lab book (read-only)"><span>${esc(e.time)}</span>🧪 ${esc(e.t)}<a class="labl" href="${esc(labBase()+e.href)}" target="_blank" rel="noopener" title="Open in Lab book">↗</a></div>`;
   if(e.src==="c")return `<div class="ev cont" data-evopen="${e.from}|${e.ref}" title="Continues from an earlier day — click to open"><span>${e.endDate===k&&e.end?"until "+esc(e.end):"all day"}</span><div class="et">↦ ${esc(e.t)}${evMeta(e)}</div></div>`;
@@ -244,7 +252,8 @@ document.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].include
 /* ---------- board: tasks, events ---------- */
 $("#board").addEventListener("change",e=>{
   const s=e.target.closest(".day");if(!s)return;const dd=day(s.dataset.k);
-  if(e.target.dataset.t!=null){dd.tasks[+e.target.dataset.t].d=e.target.checked;render()}
+  if(e.target.dataset.t!=null){const t=dd.tasks[+e.target.dataset.t];t.d=e.target.checked;if(t.d&&t.sub)t.sub.forEach(x=>x.d=true);render()}
+  if(e.target.dataset.st!=null){const[j,i]=e.target.dataset.st.split("|").map(Number),t=dd.tasks[j];t.sub[i].d=e.target.checked;t.d=t.sub.every(x=>x.d);render()}
   if(e.target.dataset.f==="focus"){dd.focus=e.target.value;save()}
 });
 function delEvent(k,ref){
@@ -259,7 +268,9 @@ function addEvent(sec){
 }
 $("#board").addEventListener("click",e=>{
   const s=e.target.closest(".day");if(!s)return;const k=s.dataset.k,tg=e.target;
-  if(tg.dataset.del!=null){day(k).tasks.splice(+tg.dataset.del,1);render()}
+  if(tg.dataset.del!=null){day(k).tasks.splice(+tg.dataset.del,1);openSub=null;render()}
+  else if(tg.dataset.addsub!=null){const j=tg.dataset.addsub;openSub=openSub===k+"|"+j&&!(day(k).tasks[+j].sub||[]).length?null:k+"|"+j;render();focusStep(k,j)}
+  else if(tg.dataset.sdel){const[j,i]=tg.dataset.sdel.split("|").map(Number),t=day(k).tasks[j];t.sub.splice(i,1);if(t.sub.length)t.d=t.sub.every(x=>x.d);else{delete t.sub;openSub=k+"|"+j}render();focusStep(k,j)}
   else if(tg.dataset.evdel){delEvent(k,tg.dataset.evdel)}
   else if(tg.dataset.addev){if(s.querySelector("[data-add=ev]").value.trim())addEvent(s);else{const h=s.querySelector(".eh").value;evOpen(k,null,false,{time:h?h+":"+s.querySelector(".em").value:""})}}
   else if(tg.dataset.repeat){
@@ -273,7 +284,9 @@ $("#board").addEventListener("click",e=>{
 $("#board").addEventListener("keydown",e=>{
   if(e.key!=="Enter"||!e.target.dataset.add)return;const sec=e.target.closest(".day");
   if(e.target.dataset.add==="ev"){addEvent(sec);return}
-  const v=e.target.value.trim();if(!v)return;day(sec.dataset.k).tasks.push({t:v,d:false});render();
+  const v=e.target.value.trim();if(!v)return;
+  if(e.target.dataset.add==="st"){const j=e.target.dataset.j,t=day(sec.dataset.k).tasks[+j];(t.sub=t.sub||[]).push({t:v,d:false});t.d=false;openSub=sec.dataset.k+"|"+j;render();focusStep(sec.dataset.k,j);return}
+  day(sec.dataset.k).tasks.push({t:v,d:false});render();
 });
 
 /* weekly to-do */
@@ -297,13 +310,14 @@ function saveEdit(root){
   const ed=editing;if(!ed)return;
   const txt=root.querySelector(".ed").value.trim();
   if(ed.type==="td"){if(txt)D.todo[key(view)][+ed.ref].t=txt;editing=null;render();return}
+  if(ed.type==="st"){const[j,i]=ed.ref.split("|").map(Number),t=day(ed.k).tasks[j];if(txt)t.sub[i].t=txt;editing=null;render();return}
   if(ed.type==="h"){const h=D.habits.find(x=>x.id===ed.ref);if(h&&txt)h.name=txt;editing=null;render();return}
   const copy=root.querySelector("input[name=mode]:checked").value==="copy";
   let to=root.querySelector(".mv").value;if(to==="next")to=key(addDays(parseKey(ed.k),7));
   const dd=day(ed.k);
   if(ed.type==="t"){
     const it=dd.tasks[+ed.ref];
-    if(copy)day(to).tasks.push({t:txt||it.t,d:false});
+    if(copy)day(to).tasks.push(Object.assign({t:txt||it.t,d:false},subCopy(it)));
     else{if(txt)it.t=txt;if(to!==ed.k){dd.tasks.splice(+ed.ref,1);day(to).tasks.push(it)}}
   }
   editing=null;render();
@@ -334,7 +348,7 @@ $("#board").addEventListener("drop",e=>{
   if(!from||from===to){render();return}
   if(type==="t"){
     const it=day(from).tasks[+ref];
-    if(copy)day(to).tasks.push({t:it.t,d:false});else day(to).tasks.push(day(from).tasks.splice(+ref,1)[0]);
+    if(copy)day(to).tasks.push(Object.assign({t:it.t,d:false},subCopy(it)));else day(to).tasks.push(day(from).tasks.splice(+ref,1)[0]);
   }else if(ref[0]==="o"){
     const it=day(from).events[+ref.slice(1)];
     if(copy)day(to).events.push(pickEv(it));else day(to).events.push(day(from).events.splice(+ref.slice(1),1)[0]);
@@ -567,7 +581,7 @@ function printWeek(ws,o){
     let h=`<div class="pc" style="--c:${S.colors[wd]}"><div class="ph">${esc(S.emoji[wd]||"")} ${DAYN[wd]}</div><div class="pd">${fmtLong(d)}</div>`;
     if(dd.focus)h+=`<div class="pf">${esc(dd.focus)}</div>`;
     if(o.ev){const evs=dayEvents(k);h+=`<div class="ps">${esc(S.lblEvents)}</div>`+(evs.length?evs.map(e=>`<div class="pe"><b>${esc(timeRange(e))}</b> ${esc(e.t)}${e.src==="s"?" ↻":""}${evWhere(e)?`<i> · ${esc(evWhere(e))}</i>`:""}</div>`).join(""):'<div class="pn">–</div>')}
-    if(o.tk){const p=pct(dd.tasks);h+=`<div class="ps">${esc(S.lblTasks)}${p==null?"":" · "+p+"%"}</div>`+(dd.tasks.length?dd.tasks.map(t=>`<div class="pt ${t.d?"d":""}"><i>${t.d?"✓":""}</i><span>${esc(t.t)}</span></div>`).join(""):'<div class="pn">–</div>')}
+    if(o.tk){const p=pct(dd.tasks);h+=`<div class="ps">${esc(S.lblTasks)}${p==null?"":" · "+p+"%"}</div>`+(dd.tasks.length?dd.tasks.map(t=>`<div class="pt ${t.d?"d":""}"><i>${t.d?"✓":""}</i><span>${esc(t.t)}</span></div>${(t.sub||[]).map(x=>`<div class="pt sub ${x.d?"d":""}"><i>${x.d?"✓":""}</i><span>${esc(x.t)}</span></div>`).join("")}`).join(""):'<div class="pn">–</div>')}
     return h+"</div>";
   }).join("");
   let bottom="";
@@ -586,7 +600,7 @@ function printDay(d,o){
   let left="",right="";
   if(o.ev){const evs=dayEvents(k);left+=`<div class="ds">${esc(S.lblEvents)}</div>`+(evs.length?evs.map(e=>`<div class="de"><b>${esc(timeRange(e))||"all day"}</b><span>${esc(e.t)}${e.src==="s"?" ↻":""}${evWhere(e)?` · ${esc(evWhere(e))}`:""}</span></div>`).join(""):'<div class="dn">–</div>')}
   if(o.hb&&D.habits.length){const log=D.hlog[k]||{};left+=`<div class="ds">Habits</div>`+D.habits.map(h=>`<div class="dt ${log[h.id]?"d":""}"><i>${log[h.id]?"✓":""}</i><span>${esc(h.name)}</span></div>`).join("")}
-  if(o.tk){const p=pct(dd.tasks);right+=`<div class="ds">${esc(S.lblTasks)}${p==null?"":" · "+p+"%"}</div>`+dd.tasks.map(t=>`<div class="dt ${t.d?"d":""}"><i>${t.d?"✓":""}</i><span>${esc(t.t)}</span></div>`).join("")+Array.from({length:Math.max(0,12-dd.tasks.length)},()=>'<div class="dt blank"><i></i><span></span></div>').join("")}
+  if(o.tk){const p=pct(dd.tasks);right+=`<div class="ds">${esc(S.lblTasks)}${p==null?"":" · "+p+"%"}</div>`+dd.tasks.map(t=>`<div class="dt ${t.d?"d":""}"><i>${t.d?"✓":""}</i><span>${esc(t.t)}</span></div>${(t.sub||[]).map(x=>`<div class="dt sub ${x.d?"d":""}"><i>${x.d?"✓":""}</i><span>${esc(x.t)}</span></div>`).join("")}`).join("")+Array.from({length:Math.max(0,12-dd.tasks.length)},()=>'<div class="dt blank"><i></i><span></span></div>').join("")}
   return `<section class="pp dayp" style="--c:${c}"><div class="dhd"><b>${esc(S.emoji[wd]||"")} ${DAYN[wd]}</b><span>${fmtLong(d)} · KW ${isoWeek(d)}</span></div>${dd.focus?`<div class="dfocus"><small>${esc(S.lblFocus)}</small> ${esc(dd.focus)}</div>`:""}<div class="dgrid ${left&&right?"":"one"}">${left?`<div class="dl">${left}</div>`:""}${right?`<div class="dr">${right}</div>`:""}</div><div class="dfoot">${esc(S.lblBanner)}</div></section>`;
 }
 function fillPrint(){

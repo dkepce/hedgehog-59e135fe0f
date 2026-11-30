@@ -315,11 +315,21 @@ a.rec:hover{background:color-mix(in srgb,var(--k,#999) 26%,var(--card))}
 .pe i{font-style:normal;color:#777}
 
 /* event window: frosted glass in the colour of the event's day */
-body dialog.evdlg{background:linear-gradient(135deg,#ffffff55,#ffffff12),color-mix(in srgb,var(--c,#ccc) 34%,transparent);
-  backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
+body dialog.evdlg{background:linear-gradient(135deg,#ffffff40,#ffffff08),color-mix(in srgb,var(--c,#ccc) 26%,transparent);
+  backdrop-filter:blur(7px) saturate(1.6);-webkit-backdrop-filter:blur(7px) saturate(1.6);
   border:1px solid #ffffff80;box-shadow:0 14px 50px #0003,inset 0 1px 0 #fff8}
 body.dark dialog.evdlg{background:linear-gradient(135deg,#ffffff1a,#ffffff05),color-mix(in srgb,var(--c,#555) 30%,#1e1c2499);border-color:#ffffff30}
 body dialog.evdlg::backdrop{background:rgba(20,25,35,.06)}
 dialog.evdlg .f input,dialog.evdlg .f select,dialog.evdlg .f textarea{background:color-mix(in srgb,var(--card) 50%,transparent);border-color:color-mix(in srgb,var(--c,#ccc) 55%,var(--line))}
 dialog.evdlg .iconbtn{background:color-mix(in srgb,var(--card) 55%,transparent)}
 dialog.evdlg .iconbtn.primary{background:color-mix(in srgb,var(--c,#a9cdd2) 88%,black 12%);color:color-mix(in srgb,var(--c,#a9cdd2) 25%,black 75%)}
+
+/* task sub-steps */
+.subs{margin:0 6px 4px 24px;padding-left:6px;border-left:2px solid color-mix(in srgb,var(--c) 70%,transparent)}
+.task.step{padding:2px 6px;font-size:11.5px;gap:6px;border-bottom:0}
+.task.step input[type=checkbox]{width:12px;height:12px}
+.task.step input[type=checkbox]:checked::after{font-size:9px}
+.subs .add.sub{font-size:11px;padding:2px 6px;margin:0;border:0;background:none;width:100%}
+.scount{font-style:normal;font-size:10.5px;color:var(--muted);white-space:nowrap}
+.task .x.sadd{font-size:11px}
+.pt.sub,.dt.sub{margin-left:16px;font-size:.9em}
