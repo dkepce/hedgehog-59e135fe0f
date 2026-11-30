@@ -315,10 +315,11 @@ a.rec:hover{background:color-mix(in srgb,var(--k,#999) 26%,var(--card))}
 .pe i{font-style:normal;color:#777}
 
 /* event window: frosted glass in the colour of the event's day */
-body dialog.evdlg{background:color-mix(in srgb,var(--c,#ccc) 42%,color-mix(in srgb,var(--card) 55%,transparent));
-  backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);
-  border:1px solid color-mix(in srgb,var(--c,#ccc) 70%,white 30%);box-shadow:0 14px 50px #0003,inset 0 1px 0 #fff6}
-body dialog.evdlg::backdrop{background:rgba(20,25,35,.18)}
-dialog.evdlg .f input,dialog.evdlg .f select,dialog.evdlg .f textarea{background:color-mix(in srgb,var(--card) 72%,transparent);border-color:color-mix(in srgb,var(--c,#ccc) 55%,var(--line))}
-dialog.evdlg .iconbtn{background:color-mix(in srgb,var(--card) 75%,transparent)}
+body dialog.evdlg{background:linear-gradient(135deg,#ffffff55,#ffffff12),color-mix(in srgb,var(--c,#ccc) 34%,transparent);
+  backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
+  border:1px solid #ffffff80;box-shadow:0 14px 50px #0003,inset 0 1px 0 #fff8}
+body.dark dialog.evdlg{background:linear-gradient(135deg,#ffffff1a,#ffffff05),color-mix(in srgb,var(--c,#555) 30%,#1e1c2499);border-color:#ffffff30}
+body dialog.evdlg::backdrop{background:rgba(20,25,35,.06)}
+dialog.evdlg .f input,dialog.evdlg .f select,dialog.evdlg .f textarea{background:color-mix(in srgb,var(--card) 50%,transparent);border-color:color-mix(in srgb,var(--c,#ccc) 55%,var(--line))}
+dialog.evdlg .iconbtn{background:color-mix(in srgb,var(--card) 55%,transparent)}
 dialog.evdlg .iconbtn.primary{background:color-mix(in srgb,var(--c,#a9cdd2) 88%,black 12%);color:color-mix(in srgb,var(--c,#a9cdd2) 25%,black 75%)}
