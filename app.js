@@ -453,7 +453,7 @@ function evOpen(k,ref,dup,preset){
   evEd={k,ref:ref||null,dup:!!dup};
   $("#eHead").textContent=dup?"⧉ Duplicate event":ref?(isS?"↻ Event (repeating)":"Event"):"New event";
   $("#eTitle").value=b.t||"";
-  $("#eDate").value=date;setHM("#eH","#eM",b.time);
+  $("#eDate").value=date;setHM("#eH","#eM",b.time);evTint();
   $("#eEDate").value=b.endDate||date;setHM("#eEH","#eEM",b.end);
   $("#eLoc").value=(b.loc&&b.loc.v)||"";$("#eLocSrc").value=(b.loc&&b.loc.src)||"auto";
   $("#eLink").value=b.link||"";$("#eNote").value=b.note||"";
@@ -479,7 +479,8 @@ function evSync(){
   $("#eLinkRec").innerHTML=recChip(li,1)||'<span class="dim">Zoom, Teams, Google Meet, Webex… are recognised</span>';
 }
 $("#eLoc").addEventListener("input",evSync);$("#eLocSrc").addEventListener("change",evSync);$("#eLink").addEventListener("input",evSync);
-$("#eDate").addEventListener("change",()=>{if(!$("#eEDate").value||$("#eEDate").value<$("#eDate").value||$("#eEDate").disabled)$("#eEDate").value=$("#eDate").value});
+function evTint(){const v=$("#eDate").value;if(v)EM.style.setProperty("--c",S.colors[parseKey(v).getDay()])}   // window takes the colour of its day
+$("#eDate").addEventListener("change",()=>{evTint();if(!$("#eEDate").value||$("#eEDate").value<$("#eDate").value||$("#eEDate").disabled)$("#eEDate").value=$("#eDate").value});
 $("#eH").addEventListener("change",()=>{const h=$("#eH").value;if(h&&!$("#eEH").value&&h<"23"){$("#eEH").innerHTML=hOpts(String(+h+1).padStart(2,"0"));$("#eEM").innerHTML=mOpts($("#eM").value)}});
 $("#eAddP").onclick=()=>addPplRow().querySelector(".pn").focus();
 $("#ePpl").addEventListener("click",e=>{if(e.target.classList.contains("x"))e.target.closest(".prow").remove()});
