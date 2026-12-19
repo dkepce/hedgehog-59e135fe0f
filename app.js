@@ -59,11 +59,16 @@ const THEME_GROUPS=[["Colourful",id=>!THEMES[id].glass],["Glass",id=>THEMES[id].
 /* colour only in the top-left corner, the base colour from about the middle on (same recipe as Project Hub) */
 const glassGrad=t=>`linear-gradient(135deg, ${t.grad[0]} 0%, color-mix(in srgb, ${t.grad[0]} 45%, ${t.grad[1]}) 20%, ${t.grad[1]} 50%, ${t.grad[1]} 100%)`;
 const GLASS_VARS=["--bg","--card","--side","--ink","--muted","--line","--banner","--solid","--grad","--edge"];
+/* window bar of the installed app: the gradient's colour near the top-left corner (45% corner + 55% base, as in glassGrad);
+   plain themes: dark = page background, light = the banner colour */
+const hexMix=(a,b,p)=>"#"+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*p+parseInt(b.substr(i,2),16)*(1-p)).toString(16).padStart(2,"0")).join("");
+const barColor=t=>t.glass?hexMix(t.grad[0],t.grad[1],.45):t.dark?"#1f1d24":"#a9cdd2";
 function applyTheme(){
   const t=THEMES[S.theme]||THEMES.pastel,b=document.body;
   b.classList.toggle("dark",!!t.dark);b.classList.toggle("glass",!!t.glass);b.classList.toggle("frost",!!t.frost);
   GLASS_VARS.forEach(v=>b.style.removeProperty(v));
   if(t.glass){for(const k in t.vars)b.style.setProperty(k,t.vars[k]);b.style.setProperty("--grad",glassGrad(t))}
+  $("meta[name=theme-color]").content=barColor(t);
 }
 const DEF_EMOJI=["🌸","🌿","🍀","☀️","🧺","🎈","🌙"];
 const DEFAULT_S={theme:"pastel",colors:THEMES.pastel.colors.slice(),emoji:DEF_EMOJI.slice(),weekStart:1,
