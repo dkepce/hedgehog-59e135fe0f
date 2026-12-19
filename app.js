@@ -42,7 +42,17 @@ const THEMES={
   frostPlum:{name:"Frost · Obsidian plum",dark:true,glass:true,frost:true,grad:["#5e3760","#1e1420"],colors:["#a07fa6","#e2d3e2","#d7c5d8","#ccb7ce","#c1a9c4","#b69bba","#ab8db0"],
     vars:{"--bg":"rgba(36,24,38,.29)","--card":"rgba(36,24,38,.55)","--side":"rgba(36,24,38,.55)","--ink":"#f3ecf3","--muted":"#c9b3ca","--line":"rgba(243,236,243,.18)","--banner":"rgba(78,42,79,.65)","--solid":"#2a1b2c","--edge":"243,236,243"}},
   frostCoral:{name:"Frost · Coral horizon",dark:true,glass:true,frost:true,grad:["#915056","#29191c"],colors:["#c67f82","#f2d8d0","#ebc9c3","#e3bab6","#dcaca9","#d59d9c","#cd8e8f"],
-    vars:{"--bg":"rgba(41,25,28,.29)","--card":"rgba(41,25,28,.55)","--side":"rgba(41,25,28,.55)","--ink":"#faece6","--muted":"#e4b6b1","--line":"rgba(250,236,230,.18)","--banner":"rgba(145,80,86,.55)","--solid":"#341f23","--edge":"250,236,230"}}
+    vars:{"--bg":"rgba(41,25,28,.29)","--card":"rgba(41,25,28,.55)","--side":"rgba(41,25,28,.55)","--ink":"#faece6","--muted":"#e4b6b1","--line":"rgba(250,236,230,.18)","--banner":"rgba(145,80,86,.55)","--solid":"#341f23","--edge":"250,236,230"}},
+  frostAnthracite:{name:"Frost · Anthracite",dark:true,glass:true,frost:true,grad:["#50555a","#1a1c1e"],colors:["#8e99a3","#d6dbdf","#cad0d5","#bec5cb","#b2bac1","#a6afb7","#9aa4ad"],
+    vars:{"--bg":"rgba(30,32,34,.32)","--card":"rgba(30,32,34,.55)","--side":"rgba(30,32,34,.55)","--ink":"#f0f1f2","--muted":"#b4b8bc","--line":"rgba(240,241,242,.18)","--banner":"rgba(142,153,163,.32)","--solid":"#222426","--edge":"240,241,242"}},
+  frostSunrise:{name:"Frost · Sunrise",dark:false,glass:true,frost:true,grad:["#c99a9c","#f0d9c8"],colors:["#cf9c94","#f7e6dc","#f0dad0","#eacdc4","#e3c1b8","#dcb5ac","#d6a8a0"],
+    vars:{"--bg":"rgba(251,239,230,.30)","--card":"rgba(251,239,230,.55)","--side":"rgba(251,239,230,.55)","--ink":"#3d2723","--muted":"#6e4a43","--line":"rgba(61,39,35,.18)","--banner":"#b3766b","--solid":"#f8ebe2","--edge":"255,255,255"}},
+  frostAquamarine:{name:"Frost · Aquamarine",dark:false,glass:true,frost:true,grad:["#58a9b8","#c9ebf0"],colors:["#7dbcc8","#dcf2f5","#cce9ee","#bce0e6","#acd7de","#9dced7","#8dc5d0"],
+    vars:{"--bg":"rgba(234,248,250,.30)","--card":"rgba(234,248,250,.55)","--side":"rgba(234,248,250,.55)","--ink":"#10333b","--muted":"#2b535d","--line":"rgba(16,51,59,.18)","--banner":"#3f8c9b","--solid":"#e6f6f8","--edge":"255,255,255"}},
+  frostMist:{name:"Frost · Mist",dark:false,glass:true,frost:true,grad:["#9ea7ac","#dcdfe0"],colors:["#a3adb2","#e6e9ea","#dbdfe1","#d0d5d7","#c4cbce","#b9c1c5","#aeb7bb"],
+    vars:{"--bg":"rgba(240,242,243,.30)","--card":"rgba(240,242,243,.55)","--side":"rgba(240,242,243,.55)","--ink":"#262c30","--muted":"#495258","--line":"rgba(38,44,48,.18)","--banner":"#7c8a93","--solid":"#edeff0","--edge":"255,255,255"}},
+  frostFrost:{name:"Frost · Frost",dark:false,glass:true,frost:true,grad:["#8fadc4","#dbe7f0"],colors:["#93b0c6","#e2ecf4","#d5e2ec","#c8d8e5","#bacedd","#adc4d5","#a0bace"],
+    vars:{"--bg":"rgba(238,245,250,.30)","--card":"rgba(238,245,250,.55)","--side":"rgba(238,245,250,.55)","--ink":"#1b2a38","--muted":"#425769","--line":"rgba(27,42,56,.18)","--banner":"#6288a6","--solid":"#ebf2f7","--edge":"255,255,255"}}
 };
 /* groups in the theme picker (Customize) */
 const THEME_GROUPS=[["Colourful",id=>!THEMES[id].glass],["Glass",id=>THEMES[id].glass&&!THEMES[id].frost],["Frost",id=>THEMES[id].frost]];
